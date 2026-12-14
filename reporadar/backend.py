@@ -1,7 +1,7 @@
 import os, subprocess
 import pk
 
-SKIP = {'node_modules', 'Library', 'venv', 'target', 'build', 'Applications'}
+SKIP = {'node_modules', 'Library', 'venv', 'Applications'}
 
 
 def git(repo, *args):
@@ -14,21 +14,20 @@ def git(repo, *args):
 def repos(root, depth=6):
     for path, dirs, files in os.walk(root):
         if '.git' in dirs or '.git' in files:
-            dirs[:] = []
             yield path
-            continue
         level = path[len(root):].count(os.sep)
         dirs[:] = [] if level >= depth else sorted(d for d in dirs if d not in SKIP and not d.startswith('.'))
 
 
 def inspect(repo):
-    code, out = git(repo, 'status', '--porcelain')
+    code, out = git(repo, 'status', '--porcelain', '--untracked-files=all')
     if code:
         return None
     changed = len(out.splitlines())
     branch = git(repo, 'branch', '--show-current')[1].strip()
     has_remote = bool(git(repo, 'remote')[1].strip())
-    code, out = git(repo, 'rev-list', '--count', '--branches', '--not', '--remotes')
+    head = ['HEAD'] if git(repo, 'rev-parse', '-q', '--verify', 'HEAD')[0] == 0 else []
+    code, out = git(repo, 'rev-list', '--count', *head, '--branches', '--not', '--remotes')
     unpushed = int(out) if code == 0 else 0
     stashes = len(git(repo, 'stash', 'list')[1].splitlines())
     code, out = git(repo, 'log', '-1', '--format=%ct')
