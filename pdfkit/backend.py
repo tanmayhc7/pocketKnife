@@ -82,7 +82,9 @@ def work(o):
             with tempfile.TemporaryDirectory(prefix='.pdfkit-', dir=folder) as tmp:
                 temp = os.path.join(tmp, 'out.pdf')
                 if op == 'pick':
-                    spec = (o.get('pages') or '').replace(' ', '').lower().replace('end', 'z')
+                    own = o.get('specs') or {}  # files whose pages were dragged in the preview
+                    spec = own.get(source) or o.get('pages') or ('1-end' if own else '')
+                    spec = spec.replace(' ', '').lower().replace('end', 'z')
                     if not re.fullmatch(r'[0-9z]+(-[0-9z]+)?(,[0-9z]+(-[0-9z]+)?)*', spec):
                         raise pk.Fail('Write pages like 3,1,2 or 5-end')
                     count = pages(source)

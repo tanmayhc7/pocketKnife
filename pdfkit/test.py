@@ -59,7 +59,7 @@ with App('pdfkit') as app:
     check('order can be reset', words() == before, words())
     app.page.select_option('#op', 'pick'); app.page.fill('#pages', ''); app.pump()
     drag(1, 0, .2)
-    check('dragging writes the page list', app.page.input_value('#pages') == '2,1,3', app.page.input_value('#pages'))
+    check('dragging reorders that file', 'Pages: 2,1,3' in app.page.inner_text('#preview'), app.page.inner_text('#preview'))
     app.page.select_option('#op', 'merge'); app.pump(); app.page.locator('#preview').scroll_into_view_if_needed()
     start = words()
     top, z = tiles.first.bounding_box(), tiles.last.bounding_box()

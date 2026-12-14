@@ -28,6 +28,7 @@ let running = false, current = [], loading = false, queued = false;
 const cache = new Map();  // path -> {pages, thumbs, error}
 let custom = null;        // merge order after pages have been moved: [{path, n}]
 let drag = null;
+const orders = new Map();  // "Reorder pages": path -> page numbers, for files whose pages were dragged
 
 const key = x => x.path + '\n' + x.n;
 const allPages = p => { const i = cache.get(p); return i && i.pages ? Array.from({length: i.pages}, (_, k) => ({path: p, n: k + 1})) : []; };
@@ -38,6 +39,7 @@ function mergeOrder() {
   const have = new Set(all.map(key)), placed = new Set(custom.map(key));
   return [...custom.filter(x => have.has(key(x))), ...all.filter(x => !placed.has(key(x)))];
 }
+const reordered = () => !!custom && mergeOrder().map(key).join() !== current.flatMap(allPages).map(key).join();
 function moved(list, from, to) {  // "to" is the gap to drop into, 0 .. length
   const next = [...list], [item] = next.splice(from, 1);
   next.splice(to > from ? to - 1 : to, 0, item);
@@ -84,12 +86,12 @@ function outputs() {
     if (op === 'pick') {
       title = stem(p) + ' pages.pdf'; extra = '';
       const want = picked($('pages').value, pages.length);
-      const empty = !$('pages').value.trim();
-      if (!empty && typeof want === 'string') return {title, note: want, pages: []};
-      if (!empty) pages = want.map(n => ({path: p, n}));
+      const empty = !$('pages').value.trim(), own = orders.get(p);
+      if (!own && !empty && typeof want === 'string') return {title, note: want, pages: []};
+      if (own || !empty) pages = (own || want).map(n => ({path: p, n}));
       const numbers = pages.map(x => x.n);
-      return {title, note: empty ? 'Drag pages into a new order, or type the pages you want above.' : '', pages,
-              move: (from, to) => { $('pages').value = written(moved(numbers, from, to)); }};
+      return {title, note: own ? 'Pages: ' + written(own) : empty ? 'Drag pages into a new order, or type the pages you want above.' : '', pages,
+              move: (from, to) => { orders.set(p, moved(numbers, from, to)); }};
     }
     if (op === 'rotate') { title = stem(p) + ' rotated.pdf'; extra = ''; pages = pages.map(x => ({...x, turn: +$('angle').value})); }
     if (op === 'split') {
@@ -129,6 +131,7 @@ function tile(x, index, o) {
 // moves through the row, so the others make room as you go.
 addEventListener('pointermove', e => {
   if (!drag || !drag.o.move) return;
+  if (!(e.buttons & 1)) return drop(true);  // the release never reached us
   const {node} = drag, strip = node.parentNode;
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
@@ -171,9 +174,9 @@ function draw() {
   queued = false;
   if (drag) return;  // redrawn when the page is dropped
   const all = outputs();
-  $('reset').hidden = !(custom && $('op').value === 'merge');
+  $('reset').hidden = !($('op').value === 'merge' ? reordered() : $('op').value === 'pick' && orders.size);
   $('hint').textContent = all.some(o => o.move) ? 'Drag a page anywhere; the others make room. Click to enlarge.' : 'Click a page to enlarge it.';
-  if ($('op').value === 'pick' && current.length > 1) $('hint').textContent += ' The page order applies to every file.';
+  if ($('op').value === 'pick' && current.length > 1) $('hint').textContent += ' Typed pages apply to every file; dragging changes one.';
   $('previewcard').hidden = !current.length;
   $('preview').replaceChildren(...all.map(o => el('div', {className: 'out'},
     el('div', {textContent: o.title}), el('div', {className: 'mut', textContent: o.note}),
@@ -217,19 +220,22 @@ const list = PK.fileList($('add'), $('list'), paths => {
   const kept = current.filter(p => paths.includes(p));
   if (custom && kept.join('\n') !== paths.filter(p => kept.includes(p)).join('\n')) custom = null;
   if (custom) custom = custom.filter(x => paths.includes(x.path));
+  for (const p of orders.keys()) if (!paths.includes(p)) orders.delete(p);
   current = [...paths];
   for (const p of cache.keys()) if (!current.includes(p)) cache.delete(p);
   redraw(); load();
 });
-$('pages').oninput = $('angle').onchange = redraw;
-$('reset').onclick = () => { custom = null; redraw(); };
+$('angle').onchange = redraw;
+$('pages').oninput = () => { orders.clear(); redraw(); };  // typing replaces what was dragged
+$('reset').onclick = () => { if ($('op').value === 'merge') custom = null; else orders.clear(); redraw(); };
 $('clear').onclick = () => list.clear();
 $('op').onchange = () => { const v = $('op').value; $('pages').hidden = v !== 'pick'; $('angle').hidden = v !== 'rotate'; $('level').hidden = v !== 'compress'; redraw(); };
 $('go').onclick = async () => {
   running = true; $('go').disabled = true; $('results').replaceChildren(); $('results').className = ''; PK.status('Working…');
   let ok = 0, bad = 0;
   const payload = {files: [...list.paths], op: $('op').value, pages: $('pages').value, angle: $('angle').value, level: $('level').value};
-  if (payload.op === 'merge' && custom) {
+  if (payload.op === 'pick' && orders.size) payload.specs = Object.fromEntries([...orders].map(([p, numbers]) => [p, written(numbers)]));
+  if (payload.op === 'merge' && reordered()) {
     const unread = current.find(p => !cache.get(p)?.pages);
     if (unread) {
       running = false; $('go').disabled = false; $('results').className = 'mut';
