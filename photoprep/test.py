@@ -12,7 +12,7 @@ original = photo.read_bytes()
 tag = lambda p, *a: subprocess.run(['exiftool', '-s3', *a, str(p)], capture_output=True, text=True).stdout.strip()
 
 with App('photoprep') as app:
-    app.picks = [str(photo)]
+    app.picks = [[str(photo)]]
     app.page.click('#add'); app.pump(); app.page.fill('#newname', 'trip'); app.page.click('#go'); app.pump(3000)
     out = d / 'prepared' / 'trip-001.jpg'
     check('makes a renamed copy', out.exists(), app.page.inner_text('body'))

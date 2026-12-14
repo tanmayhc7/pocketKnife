@@ -32,7 +32,9 @@ def prep(o):
                 if magick:
                     link = os.path.join(work, 'in' + os.path.splitext(source)[1].lower())
                     os.symlink(source, link)
-                    args = [magick, link, '-auto-orient']
+                    # JPEG and PNG hold one picture, so take the first of a GIF, TIFF or HEIC
+                    first = '[0]' if ext.lower() in ('.jpg', '.jpeg', '.png', '.heic') else ''
+                    args = [magick, link + first, '-auto-orient']
                     if size:
                         args += ['-resize', '%dx%d>' % (size, size)]
                     if ext.lower() in ('.jpg', '.jpeg'):
