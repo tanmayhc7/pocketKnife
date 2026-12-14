@@ -1,0 +1,12 @@
+# Stem Splitter
+
+Separates a song into vocals and a backing track, or vocals, drums, bass and other, using [Demucs](https://github.com/adefossez/demucs) on your Mac.
+
+```sh
+brew install python pipx ffmpeg
+pipx install demucs
+```
+
+The first run downloads the model. The app was tested with a stand-in that follows Demucs 4.1's command line and output layout, not with a real model.
+
+Build: `python3 shared/build.py stems`. Test: `python3 stems/test.py`.

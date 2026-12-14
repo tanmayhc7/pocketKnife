@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Stem Splitter</h1><p>Separate vocals and instruments on your Mac, using Demucs.</p></header>
+<div class="card"><div class="row"><button id="add">Add songs</button><button id="clear">Clear</button></div><div id="list"></div></div>
+<div class="card"><div class="row">
+<label>Split into <select id="mode"><option value="two">Vocals and backing track</option><option value="four">Vocals, drums, bass, other</option></select></label>
+<label>Format <select id="format"><option value="mp3">MP3</option><option value="wav">WAV</option></select></label>
+<button class="pri" id="go" disabled>Split</button><button id="stop" hidden>Cancel</button></div>
+<div class="row"><span id="status" class="grow"></span></div><p class="mut">The first run downloads the model, so it needs the internet and takes longer.</p></div>
+<div class="card"><div id="results" class="mut">Each song gets a “stems” folder beside it.</div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+let job = null;
+const list = PK.fileList($('add'), $('list'), paths => $('go').disabled = !!job || !paths.length);
+$('clear').onclick = () => list.clear();
+$('stop').onclick = () => { if (job) PK.cancel(job.id); };
+$('go').onclick = async () => {
+  $('go').disabled = true; $('stop').hidden = false; $('results').replaceChildren(); $('results').className = ''; PK.status('Starting…');
+  let ok = 0, bad = 0, current = '';
+  job = PK.call('split', {files: [...list.paths], mode: $('mode').value, format: $('format').value}, ev => {
+    if (ev.type === 'start') { current = PK.name(ev.source); PK.status('Splitting ' + current + '…'); }
+    if (ev.type === 'progress') PK.status('Splitting ' + current + ' ' + ev.percent + '%');
+    if (ev.type === 'done') { ok++; $('results').append(el('div', {className: 'item row'}, el('span', {className: 'grow'}, el('div', {className: 'path', textContent: ev.path}), el('div', {className: 'mut', textContent: ev.stems.join(', ')})),
+      el('button', {textContent: 'Show', onclick: () => PK.reveal(ev.path)}))); }
+    if (ev.type === 'failed') { bad++; $('results').append(el('div', {className: 'item bad', textContent: PK.name(ev.source) + ': ' + ev.text})); }
+  });
+  const r = await job;
+  job = null; $('stop').hidden = true; $('go').disabled = !list.paths.length;
+  if (r.code === 130) PK.status('Cancelled');
+  else if (r.code) PK.status(r.error, true);
+  else { PK.status(ok + ' split' + (bad ? ', ' + bad + ' failed' : ''), !!bad); PK.notify('Stem Splitter: ' + ok + ' done'); }
+};
+</script></body></html>
