@@ -119,7 +119,18 @@
 
 **1. Get an app.** Download MediaFetch from the [releases page](https://github.com/tanmayhc7/pocketKnife/releases). [Build](#%EF%B8%8F-under-the-hood) the others from source.
 
-**2. Install what it drives.** Pick the tool you want:
+**2. Install what the apps need**, with one script. It needs [Homebrew](https://brew.sh), and skips what you already have.
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/tanmayhc7/pocketKnife/main/setup.sh
+bash setup.sh
+```
+
+Want only some tools? Name them: `bash setup.sh shrink pdfkit`. To see what is missing without installing anything: `bash setup.sh --check`.
+
+<details>
+<summary><b>Prefer to install by hand?</b></summary>
+<br>
 
 | Tool | Command |
 | --- | --- |
@@ -132,6 +143,8 @@
 | **Photo Prep** | `brew install python exiftool imagemagick` |
 | **PDF Kit** | `brew install python qpdf ghostscript` |
 | **Stem Splitter** | `brew install python pipx ffmpeg` then `pipx install demucs` |
+
+</details>
 
 **3. Open it.** The apps are signed ad hoc and not notarized, so macOS may block one the first time:
 go to **System Settings → Privacy & Security** and click **Open Anyway**.
