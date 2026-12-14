@@ -1,7 +1,9 @@
 import os, time
 import pk
 
-SKIP = {'Library', 'Applications', 'Pictures', 'Movies', 'Music'}
+SKIP = {'Library', 'Applications', 'Pictures', 'Movies', 'Music'}  # only the ones directly in your home folder
+VENV = {'bin', 'include', 'lib', 'lib64', 'share', 'etc', 'man', 'Scripts', 'Include', 'Lib', 'pyvenv.cfg',
+        '.gitignore', '.lock', 'CACHEDIR.TAG', '.DS_Store'}
 
 
 def kind(path):
@@ -12,7 +14,8 @@ def kind(path):
         return None
     if name == 'node_modules' and has(parent, 'package.json'):
         return 'Node packages'
-    if has(path, 'pyvenv.cfg'):
+    # a virtualenv made inside a project (python -m venv .) must never take the project's files with it
+    if has(path, 'pyvenv.cfg') and set(os.listdir(path)) <= VENV:
         return 'Python environment'
     if name in ('__pycache__', '.pytest_cache', '.mypy_cache', '.ruff_cache'):
         return 'Python cache'
@@ -40,7 +43,26 @@ def size(path):
     return total
 
 
+def changed(project):
+    """Newest modification among the project's own files, not its rebuildable folders."""
+    newest, stack, seen = os.path.getmtime(project), [project], 0
+    while stack and seen < 20000:
+        try:
+            entries = list(os.scandir(stack.pop()))
+        except OSError:
+            continue
+        for e in entries:
+            seen += 1
+            if e.is_dir(follow_symlinks=False):
+                if e.name not in ('.git', 'node_modules', 'target', '.venv', 'venv', '__pycache__', '.next') and not kind(e.path):
+                    stack.append(e.path)
+            else:
+                newest = max(newest, e.stat(follow_symlinks=False).st_mtime)
+    return newest
+
+
 def walk(root):
+    home = os.path.realpath(os.path.expanduser('~'))
     stack = [root]
     while stack:
         here = stack.pop()
@@ -55,7 +77,7 @@ def walk(root):
             if found:
                 yield e.path, found
             # hidden folders and app bundles belong to tools and apps, so they are left alone
-            elif not e.name.startswith('.') and not e.name.endswith('.app') and e.name not in SKIP:
+            elif not e.name.startswith('.') and not e.name.endswith('.app') and not (here == home and e.name in SKIP):
                 stack.append(e.path)
 
 
@@ -74,7 +96,7 @@ def scan(o):
         found.append((xcode, kind(xcode)))
     for path, what in found:
         project = os.path.dirname(path)
-        days = int((time.time() - os.path.getmtime(project)) / 86400)
+        days = int((time.time() - changed(project)) / 86400)
         pk.emit('item', path=path, kind=what, size=size(path), days=max(days, 0))
 
 
