@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Shrink</h1><p>Make a smaller or converted copy. Originals are never changed.</p></header>
+<div class="card"><div class="row"><button id="add">Add files…</button></div><div id="list"></div></div>
+<div class="card"><div class="row">
+ <label>Make <select id="mode"><option value="video">Video (MP4)</option><option value="audio">Audio only</option><option value="image">Image</option></select></label>
+ <label id="qbox">Quality <select id="quality"><option value="small">Smallest</option><option value="balanced" selected>Balanced</option><option value="high">High</option></select></label>
+ <label id="hbox">Max height <select id="height"><option value="">Keep</option><option>1080</option><option>720</option><option>480</option></select></label>
+ <label id="fbox" hidden>Format <select id="format"></select></label>
+</div><div class="row"><button class="pri" id="go">Shrink</button><button id="stop" disabled>Cancel</button><span id="status" class="grow"></span></div>
+<progress id="bar" max="100" value="0" hidden></progress></div>
+<div class="card" id="outcard" hidden><div id="results"></div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+const list = PK.fileList($('add'), $('list'));
+const FORMATS = {audio: ['mp3', 'm4a', 'wav', 'flac'], image: ['jpg', 'png', 'webp']};
+$('mode').onchange = () => {
+  const m = $('mode').value;
+  $('fbox').hidden = m === 'video'; $('qbox').hidden = m === 'audio'; $('hbox').hidden = m === 'audio';
+  $('format').replaceChildren(...(FORMATS[m] || []).map(f => new Option(f, f)));
+};
+let job = 0;
+$('go').onclick = async () => {
+  if (!list.paths.length) return PK.status('Add a file first', true);
+  const total = list.paths.length;
+  $('go').disabled = true; $('stop').disabled = false; $('bar').hidden = false; $('bar').value = 0;
+  $('results').replaceChildren(); $('outcard').hidden = false; PK.status('Working…');
+  const run = PK.call('convert', {files: list.paths, mode: $('mode').value, quality: $('quality').value, height: $('height').value, format: $('format').value}, ev => {
+    if (ev.type === 'start') PK.status('File ' + (ev.index + 1) + ' of ' + total);
+    if (ev.type === 'progress') $('bar').value = (ev.index * 100 + ev.percent) / total;
+    if (ev.type === 'done') $('results').append(el('div', {className: 'item row'},
+      el('span', {className: 'grow path', textContent: PK.name(ev.output)}),
+      el('span', {className: 'mut', textContent: PK.size(ev.before) + ' → ' + PK.size(ev.after) + (ev.after >= ev.before ? ' (not smaller)' : '')}),
+      el('button', {textContent: 'Show in Finder', onclick: () => PK.reveal(ev.output)})));
+    if (ev.type === 'failed') $('results').append(el('div', {className: 'item bad', textContent: PK.name(ev.source) + ': ' + ev.text}));
+  });
+  job = run.id;
+  const r = await run;
+  $('go').disabled = false; $('stop').disabled = true; $('bar').hidden = true;
+  if (!r.code) { PK.status('Done'); PK.notify('Shrink finished'); } else PK.status(r.code === 130 ? 'Cancelled' : r.error, r.code !== 130);
+};
+$('stop').onclick = () => PK.cancel(job);
+</script></body></html>
