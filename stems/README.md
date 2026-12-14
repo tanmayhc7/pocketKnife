@@ -9,4 +9,6 @@ pipx install demucs
 
 The first run downloads the model. The app was tested with a stand-in that follows Demucs 4.1's command line and output layout, not with a real model.
 
+**Download:** [StemSplitter.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/StemSplitter.dmg)
+
 Build: `python3 shared/build.py stems`. Test: `python3 stems/test.py`.

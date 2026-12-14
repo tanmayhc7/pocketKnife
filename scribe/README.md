@@ -10,4 +10,6 @@ brew install python ffmpeg whisper-cpp
 The first time you use a model, the app downloads it from Hugging Face into
 `~/Library/Application Support/Scribe` (about 75 MB for tiny up to 1.5 GB for medium). Your recordings stay on your Mac.
 
+**Download:** [Scribe.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/Scribe.dmg)
+
 Build: `python3 shared/build.py scribe`. Test: `PK_TEST_MODEL=/path/to/ggml-model.bin python3 scribe/test.py`.

@@ -164,8 +164,19 @@ bash setup.sh
 
 ### 3. Install an app
 
-- **MediaFetch:** download `MediaFetch.dmg` from the [releases page](https://github.com/tanmayhc7/pocketKnife/releases).
-- **The other tools:** there is no download yet, so [build the DMG](#%EF%B8%8F-under-the-hood) from source.
+Download the ones you want, or see them all on the [release page](https://github.com/tanmayhc7/pocketKnife/releases/tag/tools-v1.0).
+
+| App | Download |
+| --- | --- |
+| <img src="assets/icons/mediafetch.svg" width="20" alt=""> **MediaFetch** | [MediaFetch.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/MediaFetch.dmg) |
+| <img src="assets/icons/shrink.svg" width="20" alt=""> **Shrink** | [Shrink.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/Shrink.dmg) |
+| <img src="assets/icons/scribe.svg" width="20" alt=""> **Scribe** | [Scribe.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/Scribe.dmg) |
+| <img src="assets/icons/sweep.svg" width="20" alt=""> **Sweep** | [Sweep.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/Sweep.dmg) |
+| <img src="assets/icons/ports.svg" width="20" alt=""> **Ports** | [Ports.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/Ports.dmg) |
+| <img src="assets/icons/reporadar.svg" width="20" alt=""> **Repo Radar** | [RepoRadar.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/RepoRadar.dmg) |
+| <img src="assets/icons/photoprep.svg" width="20" alt=""> **Photo Prep** | [PhotoPrep.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/PhotoPrep.dmg) |
+| <img src="assets/icons/pdfkit.svg" width="20" alt=""> **PDF Kit** | [PDFKit.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/PDFKit.dmg) |
+| <img src="assets/icons/stems.svg" width="20" alt=""> **Stem Splitter** | [StemSplitter.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/StemSplitter.dmg) |
 
 Open the DMG and drag the app to **Applications**.
 

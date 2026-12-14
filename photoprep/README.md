@@ -6,4 +6,6 @@ Makes copies of photos that are ready to share: resized, renamed, converted, wit
 brew install python exiftool imagemagick
 ```
 
+**Download:** [PhotoPrep.dmg](https://github.com/tanmayhc7/pocketKnife/releases/download/tools-v1.0/PhotoPrep.dmg)
+
 Build: `python3 shared/build.py photoprep`. Test: `python3 photoprep/test.py`.
