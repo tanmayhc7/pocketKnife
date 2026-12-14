@@ -3,7 +3,10 @@
 Merge, split, reorder, rotate and compress PDFs locally. Originals are never changed.
 
 A preview shows the pages you will get before you run anything: the merged order, each split file, your
-reordered pages or the rotation. Click a page to enlarge it. The first 100 pages of each file have pictures.
+reordered pages or the rotation. Click a page to enlarge it.
+
+When merging or reordering, drag pages in the preview to move them (with the keyboard, Tab to a page and press the arrow keys).
+Merged pages can be mixed between files. The first 100 pages of each file have pictures.
 
 ```sh
 brew install python qpdf ghostscript

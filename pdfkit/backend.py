@@ -61,7 +61,18 @@ def work(o):
             raise pk.Fail('Add at least two PDFs to merge')
         with tempfile.TemporaryDirectory(prefix='.pdfkit-', dir=folder) as tmp:
             temp = os.path.join(tmp, 'out.pdf')
-            qpdf('--empty', '--pages', *paths, '--', temp)
+            picks = paths
+            if o.get('order'):  # pages moved around in the preview: [[file number, page], ...]
+                counts = [pages(p) for p in paths]
+                runs = []
+                for i, n in o['order']:
+                    if not (0 <= i < len(paths) and 1 <= n <= counts[i]):
+                        raise pk.Fail('The files changed. Remove them and add them again.')
+                    if not runs or runs[-1][0] != i:
+                        runs.append((i, []))
+                    runs[-1][1].append(str(n))
+                picks = [arg for i, numbers in runs for arg in (paths[i], ','.join(numbers))]
+            qpdf('--empty', '--pages', *picks, '--', temp)
             finish(temp, os.path.join(folder, 'merged.pdf'))
         return
     for source in paths:
