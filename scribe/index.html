@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Scribe</h1><p>Turn recordings into a transcript and subtitles, on your Mac.</p></header>
+<div class="card"><div class="row"><button id="add">Add audio or video…</button></div><div id="list"></div></div>
+<div class="card"><div class="row">
+ <label>Model <select id="model"></select></label>
+ <label>Language <select id="language"><option value="auto">Detect</option><option value="en">English</option><option value="hi">Hindi</option><option value="es">Spanish</option><option value="fr">French</option></select></label>
+ <button id="get" hidden>Download model</button></div>
+<div class="row"><button class="pri" id="go">Transcribe</button><button id="stop" disabled>Cancel</button><span id="status" class="grow"></span></div></div>
+<div id="results"></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+const list = PK.fileList($('add'), $('list'));
+let job = 0, ready = {};
+const sync = () => { $('get').hidden = !!ready[$('model').value]; };
+async function refresh(keep) {
+  const opts = [];
+  await PK.call('models', {}, ev => { if (ev.type === 'model') { ready[ev.name] = ev.ready; opts.push(new Option(ev.name + ' (' + ev.note + ')' + (ev.ready ? ' ✓' : ''), ev.name)); } });
+  $('model').replaceChildren(...opts); $('model').value = keep || Object.keys(ready).find(n => ready[n]) || 'base'; sync();
+}
+const busy = b => { $('go').disabled = $('get').disabled = b; $('stop').disabled = !b; };
+async function work(action, payload, onEvent) {
+  busy(true);
+  const run = PK.call(action, payload, ev => { if (ev.type === 'status') PK.status(ev.text); else onEvent(ev); });
+  job = run.id;
+  const r = await run;
+  busy(false);
+  PK.status(!r.code ? 'Done' : r.code === 130 ? 'Cancelled' : r.error, r.code && r.code !== 130);
+  return r;
+}
+$('model').onchange = sync;
+$('get').onclick = async () => { const m = $('model').value; await work('download', {model: m}, () => {}); await refresh(m); };
+$('go').onclick = async () => {
+  if (!list.paths.length) return PK.status('Add a file first', true);
+  if (!ready[$('model').value]) return PK.status('Download the model first', true);
+  $('results').replaceChildren();
+  const r = await work('transcribe', {files: list.paths, model: $('model').value, language: $('language').value}, ev => {
+    if (ev.type === 'done') $('results').append(el('div', {className: 'card'},
+      el('div', {className: 'row'}, el('b', {className: 'grow path', textContent: PK.name(ev.source)}),
+        el('button', {textContent: 'Copy text', onclick: () => PK.copy(ev.text)}),
+        el('button', {textContent: 'Show in Finder', onclick: () => PK.reveal(ev.txt)})),
+      el('pre', {textContent: (ev.text || '(no speech found)') + (ev.cut ? '\n… see the .txt file for the rest' : '')})));
+    if (ev.type === 'failed') $('results').append(el('div', {className: 'card bad', textContent: PK.name(ev.source) + ': ' + ev.text}));
+  });
+  if (!r.code) PK.notify('Scribe finished');
+};
+$('stop').onclick = () => PK.cancel(job);
+refresh();
+</script></body></html>
