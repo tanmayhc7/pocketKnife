@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Repo Radar</h1><p>Find work you have not committed or pushed. Nothing is changed.</p></header>
+<div class="card"><div class="row"><input type="text" id="root" class="grow" placeholder="Folder that holds your projects"><button id="pick">Choose</button><button class="pri" id="scan">Scan</button></div>
+<div class="row"><label><input type="checkbox" id="all"> Also show clean repos</label><span id="status" class="grow"></span></div></div>
+<div class="card"><div id="items"></div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+let items = [], scanned = false;
+const dirty = i => i.changed || i.unpushed || i.stashes;
+function draw() {
+  const shown = items.filter(i => $('all').checked || dirty(i)).sort((a, b) => b.last - a.last);
+  $('items').replaceChildren(...shown.map(i => {
+    const notes = [];
+    if (i.changed) notes.push(i.changed + ' uncommitted');
+    if (i.unpushed) notes.push(i.unpushed + ' not pushed');
+    if (i.stashes) notes.push(i.stashes + ' stashed');
+    if (!i.remote) notes.push('no remote');
+    return el('div', {className: 'item row'},
+      el('span', {className: 'grow'}, el('div', {textContent: PK.name(i.path) + '  ·  ' + i.branch}), el('div', {className: 'path mut', textContent: i.path})),
+      el('span', {className: dirty(i) ? 'bad' : 'mut', textContent: notes.join(', ') || 'clean'}),
+      el('button', {textContent: 'Show', onclick: () => PK.reveal(i.path)}));
+  }));
+  if (scanned && !shown.length) $('items').append(el('div', {className: 'mut', textContent: items.length ? 'Everything is committed and pushed.' : 'No Git repos found here.'}));
+}
+$('pick').onclick = async () => { const p = await PK.pick('dir'); if (p.length) $('root').value = p[0]; };
+$('scan').onclick = async () => {
+  const root = $('root').value.trim();
+  if (!root) return PK.status('Choose a folder first', true);
+  items = []; scanned = false; draw(); $('scan').disabled = true; PK.status('Scanning…');
+  let broken = 0;
+  const r = await PK.call('scan', {root}, ev => {
+    if (ev.type === 'item') { items.push(ev); draw(); }
+    if (ev.type === 'broken') broken++;
+  });
+  $('scan').disabled = false; scanned = !r.code; draw();
+  if (r.code) return PK.status(r.error, true);
+  try { localStorage.setItem('root', root); } catch (e) {}
+  PK.status(items.length + ' repos, ' + items.filter(dirty).length + ' with unsaved work' + (broken ? ', ' + broken + ' unreadable' : ''));
+};
+$('all').onchange = draw;
+try { $('root').value = localStorage.getItem('root') || ''; } catch (e) {}
+</script></body></html>

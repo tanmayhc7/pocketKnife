@@ -1,0 +1,7 @@
+# Repo Radar
+
+Scans a folder for Git repos and lists those with uncommitted changes, commits that are on no remote, or stashes. It only reads.
+
+"Not pushed" compares against what your Mac last saw from the remote; it does not fetch.
+
+Build: `python3 shared/build.py reporadar`. Test: `python3 reporadar/test.py`.
