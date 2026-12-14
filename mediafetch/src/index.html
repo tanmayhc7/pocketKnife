@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:; img-src 'self' file: https:">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--mut:#6e6e73;--line:#d9d9de;--acc:#0a6cff;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--card:#2a2a2d;--fg:#f2f2f4;--mut:#a0a0a8;--line:#3d3d42;--acc:#3b8bff}}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px -apple-system,BlinkMacSystemFont,sans-serif;padding:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+label.l{display:block;font-weight:600;margin-bottom:5px}
+input,select,textarea,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+textarea,input[type=text],input[type=password],input[type=search]{width:100%}
+button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;padding:7px 20px}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:200px}
+#warn{display:none;border-color:#e0a100}
+details{border:1px solid var(--line);border-radius:8px;margin-top:8px}summary{cursor:pointer;padding:9px 11px;font-weight:600}
+details>.body{padding:0 11px 6px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:14px;padding:9px 0;border-top:1px solid var(--line)}
+.opt code{font-weight:600}.opt small{display:block;color:var(--mut);margin-top:2px}.opt select{width:100%}.ctl>*+*{margin-top:5px}
+.opt.set code{color:var(--acc)}.badge{color:var(--acc);font-weight:600;margin-left:6px}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;font:11px ui-monospace,Menlo,monospace}
+#log{height:170px;overflow:auto;background:var(--bg);border-radius:6px;padding:8px;margin-top:8px}
+progress{width:100%;margin-top:10px}
+
+:root{--acc:#5b54d6}
+@media(prefers-color-scheme:dark){:root{--acc:#8b85f0}}
+header{padding:0 2px 10px}header h1{margin:0;font-size:18px;color:var(--acc)}header p{margin:2px 0 0;color:var(--mut)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:0}
+progress{accent-color:var(--acc)}
+.item{border-top:1px solid var(--line);padding:8px 0}.item:first-child{border-top:0}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.sub{color:var(--mut)}
+.item progress{margin-top:5px}.small{padding:2px 8px}
+#thumb{width:160px;border-radius:6px}#pv,#history{margin-top:10px}input.time{width:90px}
+h2{font-size:13px;margin:0 0 4px}
+</style></head><body>
+<header><h1>MediaFetch</h1><p>Paste a link, pick a quality, download.</p></header>
+<div class="card" id="warn"><div id="warntext"></div><div class="row" style="margin-top:8px"><button id="install">Download yt-dlp now</button><button id="recheck">Check again</button></div></div>
+<div class="card src">
+ <label class="l" for="urls">Video or playlist URLs (one per line)</label>
+ <textarea id="urls" rows="3" placeholder="https://..."></textarea>
+ <div class="row" style="margin-top:8px"><button id="preview">Preview first link</button><span id="pvstate" class="sub"></span></div>
+ <div id="pv" class="row" hidden><img id="thumb" alt=""><div class="grow"><div id="pvtitle" style="font-weight:600"></div><div id="pvmeta" class="sub"></div>
+  <label>Quality for this video <select id="pvq"></select></label></div></div>
+ <div class="row" style="margin-top:10px">
+  <label>Quality <select id="quality"><option value="">yt-dlp default (best)</option><option value="mp4" selected>Best MP4 (plays in QuickTime)</option><option value="2160">Up to 4K</option><option value="1440">Up to 1440p</option><option value="1080">Up to 1080p</option><option value="720">Up to 720p</option><option value="480">Up to 480p</option><option value="mp3">Audio only (MP3)</option><option value="m4a">Audio only (M4A)</option></select></label>
+  <label>Playlists <select id="playlist"><option value="">yt-dlp default</option><option value="--no-playlist" selected>Just the one video</option><option value="--yes-playlist">Whole playlist</option></select></label>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <label>Subtitles <select id="subs"><option value="">Off</option><option value="en.*">English</option><option value="hi.*">Hindi</option><option value="es.*">Spanish</option><option value="fr.*">French</option><option value="all,-live_chat">All languages</option></select></label>
+  <label><input type="checkbox" id="embed" checked> Embed in video</label>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <span>Clip</span><input type="text" id="from" class="time" placeholder="start 1:30"><span>to</span><input type="text" id="to" class="time" placeholder="end 2:45"><span class="sub">leave blank for the whole video</span>
+ </div>
+ <div class="row" style="margin-top:10px">
+  <label>Preset <select id="presets"></select></label><button id="delpreset">Delete</button>
+  <input type="text" id="pname" placeholder="new preset name" style="width:170px"><button id="savepreset">Save current settings</button>
+ </div>
+ <div class="row" style="margin-top:10px"><span>Save to</span><input type="text" id="folder" class="grow" style="width:auto" placeholder="~/Downloads"><button id="choose">Choose…</button><button id="open">Open folder</button></div>
+</div>
+<div class="card advc">
+ <details id="adv"><summary>Advanced Settings <span class="badge" id="total"></span></summary><div class="body">
+  <div class="row" style="margin-bottom:4px"><input type="search" id="search" class="grow" placeholder="Search all options, e.g. subtitle, proxy, sponsorblock"><button id="reset">Reset all</button></div>
+  <div id="groups"></div>
+  <label class="l" style="margin-top:12px" for="extra">Extra arguments</label><input type="text" id="extra" placeholder="anything else, typed as in Terminal">
+  <small id="ver" style="color:var(--mut)"></small>
+ </div></details>
+</div>
+<div class="card">
+ <div class="row"><button class="pri" id="go">Download</button><span id="state" class="grow"></span><button id="update">Update yt-dlp</button><button id="copy">Copy command</button></div>
+ <pre id="cmd" style="margin-top:8px;color:var(--mut)"></pre>
+</div>
+<div class="card">
+ <div class="row"><h2 class="grow">Queue</h2><button class="small" id="stopall">Cancel all</button><button class="small" id="clearq">Clear finished</button></div>
+ <div id="queue"></div>
+ <details id="history"><summary>History</summary><div class="body"><div id="hlist"></div><button class="small" id="clearh">Clear history</button></div></details>
+ <details><summary>Log</summary><div class="body"><pre id="log"></pre></div></details>
+</div>
+<script src="options.js"></script><script src="app.js"></script>
+</body></html>
