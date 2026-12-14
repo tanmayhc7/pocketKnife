@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Photo Prep</h1><p>Resize, rename and remove location before sharing. Originals are never changed.</p></header>
+<div class="card"><div class="row"><button id="add">Add photos</button><button id="clear">Clear</button></div><div id="list"></div></div>
+<div class="card"><div class="row">
+<label>Longest side <select id="max"><option value="0">Keep size</option><option value="4096">4096 px</option><option value="2048" selected>2048 px</option><option value="1280">1280 px</option></select></label>
+<label>Format <select id="format"><option value="keep">Keep</option><option value="jpg">JPEG</option><option value="png">PNG</option></select></label>
+<label>Remove <select id="strip"><option value="location">Location</option><option value="all">All camera details</option><option value="none">Nothing</option></select></label></div>
+<div class="row"><input type="text" id="newname" class="grow" placeholder="New name (optional), e.g. trip gives trip-001"><button class="pri" id="go" disabled>Prepare</button></div>
+<div class="row"><span id="status" class="grow"></span></div></div>
+<div class="card"><div id="results" class="mut">Copies go into a “prepared” folder beside each original.</div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+let running = false;
+const list = PK.fileList($('add'), $('list'), paths => $('go').disabled = running || !paths.length);
+$('clear').onclick = () => list.clear();
+$('go').onclick = async () => {
+  running = true; $('go').disabled = true; $('results').replaceChildren(); $('results').className = ''; PK.status('Working…');
+  let ok = 0, bad = 0;
+  const payload = {files: [...list.paths], max: +$('max').value, format: $('format').value, strip: $('strip').value, name: $('newname').value};
+  const r = await PK.call('prep', payload, ev => {
+    if (ev.type === 'done') { ok++; $('results').append(el('div', {className: 'item row'}, el('span', {className: 'grow path', textContent: ev.path}),
+      el('span', {className: 'mut', textContent: PK.size(ev.before) + ' → ' + PK.size(ev.after)}), el('button', {textContent: 'Show', onclick: () => PK.reveal(ev.path)}))); }
+    if (ev.type === 'failed') { bad++; $('results').append(el('div', {className: 'item bad', textContent: PK.name(ev.source) + ': ' + ev.text})); }
+  });
+  running = false; $('go').disabled = !list.paths.length;
+  if (r.code) PK.status(r.error, true); else PK.status(ok + ' prepared' + (bad ? ', ' + bad + ' failed' : ''), !!bad);
+};
+</script></body></html>

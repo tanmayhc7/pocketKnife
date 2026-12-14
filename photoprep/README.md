@@ -1,0 +1,9 @@
+# Photo Prep
+
+Makes copies of photos that are ready to share: resized, renamed, converted, with location (or all camera details) removed. Originals are never changed; copies go into a `prepared` folder beside them.
+
+```sh
+brew install python exiftool imagemagick
+```
+
+Build: `python3 shared/build.py photoprep`. Test: `python3 photoprep/test.py`.
