@@ -117,16 +117,32 @@
 
 ## 🚀 Get started
 
-**1. Get an app.** Download MediaFetch from the [releases page](https://github.com/tanmayhc7/pocketKnife/releases). [Build](#%EF%B8%8F-under-the-hood) the others from source.
+You need a Mac with macOS 11 or later. Steps 1 and 2 happen in **Terminal** (press <kbd>⌘</kbd> <kbd>Space</kbd>, type `Terminal`, press <kbd>Return</kbd>).
 
-**2. Install what the apps need**, with one script. It needs [Homebrew](https://brew.sh), and skips what you already have.
+### 1. Install Homebrew
+
+Skip this if `brew --version` already works. This is the command from [brew.sh](https://brew.sh):
+
+```sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+It asks for your Mac password. When it finishes, run any "Next steps" commands it prints.
+
+### 2. Install what the apps need
+
+One script covers every tool and skips what you already have:
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/tanmayhc7/pocketKnife/main/setup.sh
 bash setup.sh
 ```
 
-Want only some tools? Name them: `bash setup.sh shrink pdfkit`. To see what is missing without installing anything: `bash setup.sh --check`.
+| I want to… | Run |
+| --- | --- |
+| Set up only some tools | `bash setup.sh shrink pdfkit` |
+| See what is missing, install nothing | `bash setup.sh --check` |
+| List the tool names | `bash setup.sh --help` |
 
 <details>
 <summary><b>Prefer to install by hand?</b></summary>
@@ -146,8 +162,24 @@ Want only some tools? Name them: `bash setup.sh shrink pdfkit`. To see what is m
 
 </details>
 
-**3. Open it.** The apps are signed ad hoc and not notarized, so macOS may block one the first time:
-go to **System Settings → Privacy & Security** and click **Open Anyway**.
+### 3. Install an app
+
+- **MediaFetch:** download `MediaFetch.dmg` from the [releases page](https://github.com/tanmayhc7/pocketKnife/releases).
+- **The other tools:** there is no download yet, so [build the DMG](#%EF%B8%8F-under-the-hood) from source.
+
+Open the DMG and drag the app to **Applications**.
+
+### 4. Open it
+
+The apps are signed ad hoc and not notarized, so macOS may block one the first time.
+Go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+### Good to know
+
+- **Models:** in Scribe, click **Download model** before your first transcript. Stem Splitter downloads its model on the first split. Both need the internet that once.
+- **"… is not installed":** run `bash setup.sh --check`, then `bash setup.sh`.
+- **Updates:** `brew upgrade` updates what Homebrew installed, and `pipx upgrade demucs` updates Demucs.
+- **Removing an app:** drag it from Applications to the Trash.
 
 ## ⚙️ Under the hood
 
