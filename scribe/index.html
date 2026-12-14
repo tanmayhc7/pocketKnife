@@ -40,7 +40,7 @@ $('go').onclick = async () => {
       el('div', {className: 'row'}, el('b', {className: 'grow path', textContent: PK.name(ev.source)}),
         el('button', {textContent: 'Copy text', onclick: () => PK.copy(ev.text)}),
         el('button', {textContent: 'Show in Finder', onclick: () => PK.reveal(ev.txt)})),
-      el('pre', {textContent: (ev.text || '(no speech found)') + (ev.cut ? '\n… see the .txt file for the rest' : '')})));
+      el('pre', {textContent: (ev.text.slice(0, 20000) || '(no speech found)') + (ev.text.length > 20000 ? '\n… see the .txt file for the rest' : '')})));
     if (ev.type === 'failed') $('results').append(el('div', {className: 'card bad', textContent: PK.name(ev.source) + ': ' + ev.text}));
   });
   if (!r.code) PK.notify('Scribe finished');

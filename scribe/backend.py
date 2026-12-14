@@ -28,6 +28,9 @@ def download(o):
     try:
         pk.run([pk.need('curl', 'brew install curl'), '-fL', '--no-progress-meter', '-o', part,
                 os.environ.get('PK_MODEL_URL', URL) % o['model']])
+        with open(part, 'rb') as f:
+            if f.read(4) != b'lmgg':  # every ggml model starts like this
+                raise pk.Fail('That download was not a model. Check your internet connection and try again.')
         os.replace(part, target)
     finally:
         if os.path.exists(part):
@@ -54,6 +57,9 @@ def transcribe(o):
         pk.emit('status', text='Listening to %s…' % os.path.basename(source))
         work = tempfile.mkdtemp(prefix='scribe-')
         try:
+            probe = pk.run([pk.need('ffprobe', 'brew install ffmpeg'), '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', source])
+            if not probe.stdout.strip():
+                raise pk.Fail('This file has no audio track')
             wav, out = os.path.join(work, 'audio.wav'), os.path.join(work, 'out')
             pk.run([ffmpeg, '-nostdin', '-v', 'error', '-i', source, '-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav])
             pk.run([whisper, '-m', model, '-f', wav, '-l', o.get('language') or 'auto', '-otxt', '-osrt', '-of', out, '-np'])
@@ -62,7 +68,7 @@ def transcribe(o):
             shutil.move(out + '.srt', base + '.srt')
             with open(base + '.txt', encoding='utf-8', errors='replace') as f:
                 text = f.read()
-            pk.emit('done', source=source, txt=base + '.txt', srt=base + '.srt', text=text[:20000], cut=len(text) > 20000)
+            pk.emit('done', source=source, txt=base + '.txt', srt=base + '.srt', text=text)
         except (pk.Fail, OSError) as e:
             failed += 1
             pk.emit('failed', source=source, text=str(e))
