@@ -29,8 +29,8 @@ d.rounded_rectangle([457,270,567,580],45,fill='white'); d.polygon([(340,500),(68
 d.rounded_rectangle([320,730,704,800],35,fill='white')
 icon.save(app+'/Resources/icon.icns')
 plistlib.dump(dict(CFBundleName='MediaFetch',CFBundleDisplayName='MediaFetch',CFBundleIdentifier='local.mediafetch',
-  CFBundleExecutable='MediaFetch',CFBundleIconFile='icon',CFBundlePackageType='APPL',CFBundleShortVersionString='1.1',
-  CFBundleVersion='2',LSMinimumSystemVersion='11.0',NSHighResolutionCapable=True,
+  CFBundleExecutable='MediaFetch',CFBundleIconFile='icon',CFBundlePackageType='APPL',CFBundleShortVersionString='1.2',
+  CFBundleVersion='3',LSMinimumSystemVersion='11.0',NSHighResolutionCapable=True,
   LSApplicationCategoryType='public.app-category.utilities'), open(app+'/Info.plist','wb'))
 def run(*a): subprocess.run(a,check=True,stdout=subprocess.DEVNULL)
 run(RCODESIGN,'sign',out+'/stage/MediaFetch.app')

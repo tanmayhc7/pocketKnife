@@ -70,7 +70,12 @@ function clipArgs(){
 function args(url){
  const a=[]; const folder=$('folder').value.trim(); let q=$('quality').value; let h='';
  if(preview&&$('pvq').value&&(url===undefined?urls()[0]:url)===preview.url)h=$('pvq').value;
- const has=f=>OPTS.some(i=>i.o.f===f&&i.get().trim());
+ const typed=split($('extra').value);
+ const extracting=OPTS.some(i=>i.o.f==='--extract-audio'&&i.get())||typed.some((x,n)=>x==='-x'||x==='--extract-audio'||((x==='-t'||x==='--preset-alias')&&/^(mp3|aac)$/.test(typed[n+1])));
+ /* a resolution picked for this video means video, even if the main setting is audio */
+ if(h&&h!=='audio'&&(q==='mp3'||q==='m4a'))q='mp4';
+ /* remuxing to MP4 after extracting audio would turn the .mp3/.m4a back into .mp4 */
+ if(extracting||(h==='audio'&&q==='mp4'))q='';
  if(q==='mp4')a.push('-S','vcodec:h264,res,acodec:m4a','--merge-output-format','mp4','--remux-video','mp4');
  else if(q==='mp3'||q==='m4a')a.push('-x','--audio-format',q,'--audio-quality','0');
  else if(q)a.push('-S','res:'+q);
@@ -80,7 +85,7 @@ function args(url){
  if(lang){a.push('--write-subs','--write-auto-subs','--sub-langs',lang);if($('embed').checked&&q!=='mp3'&&q!=='m4a'&&h!=='audio')a.push('--embed-subs');}
  a.push(...clipArgs());
  if($('playlist').value)a.push($('playlist').value);
- if(folder)a.push('-P',folder);else if(!has('--paths'))a.push('-P','~/Downloads');
+ a.push('-P',folder||'~/Downloads'); /* --paths settings come later and override it */
  for(const i of OPTS)a.push(...optionArgs(i.o,i.get()));
  a.push(...split($('extra').value));
  return a;
@@ -89,7 +94,8 @@ const urls=()=>$('urls').value.split(/\s+/).filter(Boolean);
 const quote=s=>/^[\w@%+=:,.\/-]+$/.test(s)?s:"'"+s.replace(/'/g,"'\\''")+"'";
 const secretFlags=()=>new Set(OPTS.filter(i=>i.o.secret).flatMap(i=>[i.o.f,...i.o.al]));
 const PRIVATE=['--username','--ap-username','--add-headers','--exec','--exec-before-download'];
-function masked(a){const s=secretFlags();return a.map((x,n)=>{const k=x.split('=')[0];if(x.includes('=')&&s.has(k))return k+'=••••';if(s.has(a[n-1]))return '••••';return x});}
+const attachedLogin=x=>/^-[pu2]./.test(x); /* -pSECRET, -uNAME */
+function masked(a){const s=secretFlags();return a.map((x,n)=>{if(attachedLogin(x))return x.slice(0,2)+'••••';const k=x.split('=')[0];if(x.includes('=')&&s.has(k))return k+'=••••';if(s.has(a[n-1]))return '••••';return x});}
 function command(mask){
  let a=args();if(mask)a=masked(a);
  const u=urls();return ['yt-dlp',...a,...(u.length?['--',...u]:[])].map(quote).join(' ');
@@ -124,6 +130,7 @@ function filter(){
 }
 
 let buf=[],timer=null;
+let batch={ok:0,bad:0};
 let queue=[],nextId=1,maintenance='',preview=null,probeSeq=0;
 const probes={};
 let lookup=0; /* only the newest preview may update the screen */
@@ -143,7 +150,7 @@ function render(){
   if(x.state==='running')acts.push(button('Cancel',()=>send('cancel')));
   if(x.state==='waiting')acts.push(button('Remove',()=>{queue=queue.filter(y=>y!==x);render()}));
   if(x.state==='error'||x.state==='cancel')acts.push(button('Retry',()=>{Object.assign(x,{state:'waiting',pct:0,info:'',error:'',files:[]});render();pump()}));
-  if(x.state==='done'&&x.files.length)acts.push(button('Show in Finder',()=>send('reveal',x.files.at(-1))));
+  if(x.state!=='running'&&x.state!=='waiting'&&x.files.length)acts.push(button('Show in Finder',()=>send('reveal',x.files.at(-1))));
   x.name=el('div',{className:'name grow',textContent:x.title||x.url||'yt-dlp command'});
   x.sub=el('div',{className:'sub',textContent:x.state==='running'&&x.info?x.info:x.state==='error'&&x.error?x.error:LABEL[x.state]});
   const box=el('div',{className:'item'},el('div',{className:'row'},x.name,...acts),x.sub);
@@ -176,10 +183,11 @@ function finished(code){
  if(maintenance){const what=maintenance;maintenance='';say(code==='0'?what+' finished':what+' failed (see Log)');send('status');version();render();pump();return}
  const x=current();if(!x)return;
  x.state=code==='0'?'done':code==='cancel'?'cancel':'error';x.pct=code==='0'?100:x.pct;
- if(x.state==='done'&&x.url&&x.files.length)remember(x);
+ if(x.url&&x.files.length)remember(x); /* keep what was saved, even if the run failed part-way */
+ if(x.state==='done')batch.ok++;if(x.state==='error')batch.bad++;
  render();pump();
  if(!current()&&!queue.some(y=>y.state==='waiting')){
-  const ok=queue.filter(y=>y.state==='done').length,bad=queue.filter(y=>y.state==='error').length;
+  const{ok,bad}=batch;batch={ok:0,bad:0};
   if(x.state!=='cancel')send('notify',bad?ok+' finished, '+bad+' failed':x.state==='done'&&ok===1?'Finished: '+(x.title||x.url):ok+' downloads finished');
  }
 }
@@ -187,7 +195,7 @@ function onLine(line){
  const x=current();
  if(maintenance||!x){log(line);return}
  if(line.startsWith('MFTITLE ')){x.title=line.slice(8);if(x.name)x.name.textContent=x.title;return}
- if(line.startsWith('MFFILE ')){x.files.push(line.slice(7));return}
+ if(line.startsWith('MFFILE ')){x.files.push(line.slice(7));(x.titles||={})[line.slice(7)]=x.title;return}
  const m=line.match(/^\[download\]\s+([\d.]+)%/);
  if(m){x.pct=+m[1];x.info=line.replace('[download]','').trim();if(x.bar){x.bar.value=x.pct;x.sub.textContent=x.info}return}
  if(line.startsWith('ERROR:'))x.error=line;
@@ -196,10 +204,10 @@ function onLine(line){
 
 /* ---------- history ---------- */
 function stripSecrets(a){const s=secretFlags();for(const i of OPTS)if(PRIVATE.includes(i.o.f))[i.o.f,...i.o.al].forEach(f=>s.add(f));
- const out=[];for(let n=0;n<a.length;n++){const k=a[n].split('=')[0];if(s.has(k)){if(!a[n].includes('='))n++;continue}out.push(a[n])}return out;}
+ const out=[];for(let n=0;n<a.length;n++){if(attachedLogin(a[n]))continue;const k=a[n].split('=')[0];if(s.has(k)){if(!a[n].includes('='))n++;continue}out.push(a[n])}return out;}
 function remember(x){
- const h=load('mfh',[]).filter(e=>e.file!==x.files.at(-1));
- h.unshift({title:x.title||x.url,url:x.url,file:x.files.at(-1),when:Date.now(),args:stripSecrets(x.args)});
+ const h=load('mfh',[]).filter(e=>!x.files.includes(e.file));
+ for(const file of new Set(x.files))h.unshift({title:x.titles[file]||x.url,url:x.url,file,when:Date.now(),args:stripSecrets(x.args)});
  save('mfh',h.slice(0,100));history_();
 }
 function history_(){
@@ -284,9 +292,12 @@ $('stopall').onclick=()=>{queue=queue.filter(x=>x.state!=='waiting');if(current(
 $('clearq').onclick=()=>{queue=queue.filter(x=>x.state==='waiting'||x.state==='running');render()};
 $('clearh').onclick=()=>{save('mfh',[]);history_()};
 $('presets').onchange=()=>{const v=$('presets').value;$('delpreset').disabled=!v.startsWith('u:');if(!v)return;
- const n=v.slice(2);const p=v[0]==='b'?{...BUILTIN[n],folder:$('folder').value}:load('mfp',{})[n];$('extra').value='';apply(p);$('pvq').value='';update();say('Preset applied: '+n)};
+ const n=v.slice(2);const p=v[0]==='b'?{...BUILTIN[n],folder:$('folder').value}:load('mfp',{})[n];$('extra').value=p.extra||'';apply(p);$('pvq').value='';update();say('Preset applied: '+n)};
 $('savepreset').onclick=()=>{const n=$('pname').value.trim();if(!n){say('Type a preset name first');return}
- const m=load('mfp',{});m[n]=snapshot();save('mfp',m);$('pname').value='';presetList('u:'+n);say('Preset saved: '+n)};
+ const m=load('mfp',{});m[n]=snapshot();
+ const typed=split($('extra').value),safe=stripSecrets(typed).length===typed.length;
+ if(safe)m[n].extra=$('extra').value;
+ save('mfp',m);$('pname').value='';presetList('u:'+n);say('Preset saved: '+n+(safe?'':' (without Extra arguments, which hold a login or command)'))};
 $('delpreset').onclick=()=>{const v=$('presets').value;if(!v.startsWith('u:'))return;const m=load('mfp',{});delete m[v.slice(2)];save('mfp',m);presetList();say('Preset deleted')};
 $('choose').onclick=()=>send('folder');
 $('open').onclick=()=>send('open',$('folder').value.trim()||'~/Downloads');

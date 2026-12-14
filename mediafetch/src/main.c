@@ -171,19 +171,28 @@ static void launch(const char *path, char **argv, const char *tag) {
     pthread_detach(t);
 }
 
+static void *reap(void *v) { waitpid((pid_t)(long)v, NULL, 0); return NULL; }
+
 /* Notification text is passed as an argument, so it is never read as script. */
 static void notify(const char *text) {
     char *argv[] = {"/usr/bin/osascript", "-e", "on run argv",
         "-e", "display notification (item 1 of argv) with title \"MediaFetch\" sound name \"Glass\"",
         "-e", "end run", "--", (char *)text, NULL};
     pid_t pid;
-    posix_spawn(&pid, argv[0], NULL, NULL, argv, environ);
+    pthread_t t;
+    if (!posix_spawn(&pid, argv[0], NULL, NULL, argv, environ) && !pthread_create(&t, NULL, reap, (void *)(long)pid))
+        pthread_detach(t);
 }
 
 /* yt-dlp does not expand "~" in every option, so expand it here. */
 static char *expand(const char *a) {
     const char *t = a, *eq;
-    if (a[0] == '-' && (eq = strchr(a, '='))) t = eq + 1;
+    if (a[0] == '-' && (eq = strchr(a, '='))) {
+        char flag[64];
+        snprintf(flag, sizeof flag, "%.*s", (int)(eq - a), a);
+        if (strstr(flag, "password") || !strcmp(flag, "--twofactor")) return strdup(a); /* never rewrite a secret */
+        t = eq + 1;
+    }
     if (t[0] == '~' && t[1] == '/') {
         char *r = malloc(strlen(a) + strlen(home()) + 1);
         sprintf(r, "%.*s%s%s", (int)(t - a), a, home(), t + 1);
@@ -218,7 +227,11 @@ static void onMessage(id self, SEL _c, id ucc, id message) {
         char **argv = calloc(n + 1, sizeof *argv);
         argv[0] = exe;
         unsigned long k = 1;
-        for (unsigned long i = first; i < n; i++) argv[k++] = expand(ARG(i));
+        for (unsigned long i = first; i < n; i++) {
+            const char *prev = i > first ? ARG(i - 1) : "";
+            int secret = !strcmp(prev, "-p") || !strcmp(prev, "-2") || !strcmp(prev, "--twofactor") || (prev[0] == '-' && strstr(prev, "password") && !strchr(prev, '='));
+            argv[k++] = secret ? strdup(ARG(i)) : expand(ARG(i));
+        }
         launch(exe, argv, tag);
         while (--k) free(argv[k]);
         free(argv);
