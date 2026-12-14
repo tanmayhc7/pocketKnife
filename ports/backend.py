@@ -1,4 +1,4 @@
-import os, signal, time
+import os, re, signal, time
 import pk
 
 
@@ -11,7 +11,7 @@ def listening():
         if key == 'p':
             pid, command, uid = int(value), '', None
         elif key == 'c':
-            command = value
+            command = re.sub(r'((?:\\x[0-9a-f]{2})+)', lambda m: bytes.fromhex(m[1].replace('\\x', '')).decode('utf-8', 'replace'), value)
         elif key == 'u':
             uid = int(value)
         elif key == 'n':
@@ -28,7 +28,7 @@ def details(pid):
 
 def scan(o):
     for e in listening():
-        local = all(a in ('127.0.0.1', '[::1]') for a in e.pop('addresses'))
+        local = all(a == '[::1]' or a.startswith(('127.', '[::ffff:127.')) for a in e.pop('addresses'))
         pk.emit('item', local=local, full=details(e['pid']), **e)
 
 
