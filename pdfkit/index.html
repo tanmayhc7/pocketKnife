@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>PDF Kit</h1><p>Merge, split, reorder, rotate and compress PDFs on your Mac. Originals are never changed.</p></header>
+<div class="card"><div class="row"><button id="add">Add PDFs</button><button id="clear">Clear</button></div><div id="list"></div></div>
+<div class="card"><div class="row">
+<label>Do <select id="op"><option value="merge">Merge in this order</option><option value="pick">Keep or reorder pages</option><option value="split">Split into single pages</option><option value="rotate">Rotate</option><option value="compress">Compress</option></select></label>
+<input type="text" id="pages" class="grow" placeholder="Pages in the order you want, e.g. 3,1,2 or 5-end" hidden>
+<select id="angle" hidden><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° anticlockwise</option></select>
+<select id="level" hidden><option value="ebook">Balanced</option><option value="screen">Smallest</option><option value="printer">Print quality</option></select>
+<button class="pri" id="go" disabled>Run</button></div><div class="row"><span id="status" class="grow"></span></div></div>
+<div class="card"><div id="results" class="mut">Results are saved beside your files.</div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+let running = false;
+const list = PK.fileList($('add'), $('list'), paths => $('go').disabled = running || !paths.length);
+$('clear').onclick = () => list.clear();
+$('op').onchange = () => { const v = $('op').value; $('pages').hidden = v !== 'pick'; $('angle').hidden = v !== 'rotate'; $('level').hidden = v !== 'compress'; };
+$('go').onclick = async () => {
+  running = true; $('go').disabled = true; $('results').replaceChildren(); $('results').className = ''; PK.status('Working…');
+  let ok = 0, bad = 0;
+  const payload = {files: [...list.paths], op: $('op').value, pages: $('pages').value, angle: $('angle').value, level: $('level').value};
+  const r = await PK.call('work', payload, ev => {
+    if (ev.type === 'done') { ok++; $('results').append(el('div', {className: 'item row'}, el('span', {className: 'grow path', textContent: ev.path}),
+      el('span', {className: 'mut', textContent: ev.pages + (ev.pages === 1 ? ' page' : ' pages') + (ev.size ? ', ' + PK.size(ev.size) : '')}), el('button', {textContent: 'Show', onclick: () => PK.reveal(ev.path)}))); }
+    if (ev.type === 'same') $('results').append(el('div', {className: 'item', textContent: PK.name(ev.source) + ' is already as small as this setting can make it.'}));
+    if (ev.type === 'failed') { bad++; $('results').append(el('div', {className: 'item bad', textContent: PK.name(ev.source) + ': ' + ev.text})); }
+  });
+  running = false; $('go').disabled = !list.paths.length;
+  if (r.code) PK.status(r.error, true); else PK.status(ok + ' saved' + (bad ? ', ' + bad + ' failed' : ''), !!bad);
+};
+</script></body></html>
