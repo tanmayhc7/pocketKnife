@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Sweep</h1><p>Find build folders and packages you can recreate, and move them to the Trash.</p></header>
+<div class="card"><div class="row"><input type="text" id="root" class="grow" placeholder="Folder to scan (default: your home folder)"><button id="choose">Choose…</button><button class="pri" id="scan">Scan</button><button id="stop" disabled>Cancel</button></div>
+<div class="row"><span id="status" class="grow"></span></div></div>
+<div class="card" id="found" hidden><div class="row"><label><input type="checkbox" id="all"> Select all</label><span id="sum" class="grow mut"></span><button id="trash" disabled>Move to Trash</button></div><div id="items"></div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+let items = [], job = 0, scanned = '';
+const picked = () => items.filter(i => i.box.checked);
+const total = list => PK.size(list.reduce((s, i) => s + i.size, 0));
+function draw() {
+  items.sort((a, b) => b.size - a.size);
+  $('items').replaceChildren(...items.map(i => el('div', {className: 'item row'}, i.box,
+    el('span', {className: 'grow'}, el('div', {className: 'path', textContent: i.path}), el('div', {className: 'mut', textContent: i.kind + ' · project changed ' + i.days + ' days ago'})),
+    el('b', {textContent: PK.size(i.size)}), el('button', {textContent: 'Show', onclick: () => PK.reveal(i.path)}))));
+  $('found').hidden = false; count();
+}
+function count() {
+  const p = picked();
+  $('sum').textContent = items.length + ' folders, ' + total(items) + (p.length ? ' · selected ' + total(p) : '');
+  $('trash').disabled = !p.length;
+}
+const busy = b => { $('scan').disabled = b; $('stop').disabled = !b; if (b) $('trash').disabled = true; };
+$('items').onchange = count;
+$('all').onchange = () => { items.forEach(i => i.box.checked = $('all').checked); count(); };
+$('choose').onclick = async () => { const [p] = await PK.pick('dir'); if (p) $('root').value = p; };
+$('scan').onclick = async () => {
+  items = []; $('all').checked = false; $('found').hidden = true; busy(true); PK.status('Scanning…');
+  scanned = $('root').value.trim();
+  const run = PK.call('scan', {root: scanned}, ev => {
+    if (ev.type === 'item') { items.push(Object.assign(ev, {box: el('input', {type: 'checkbox'})})); PK.status('Found ' + items.length + '…'); }
+  });
+  job = run.id;
+  const r = await run;
+  busy(false); draw();
+  PK.status(r.code ? r.error : items.length ? 'Nothing is removed until you choose it.' : 'Nothing to clean up.', !!r.code);
+};
+$('stop').onclick = () => PK.cancel(job);
+PK.confirm($('trash'), () => 'Click again to trash ' + picked().length, async () => {
+  const chosen = picked(); busy(true); let skipped = 0;
+  const run = PK.call('trash', {root: scanned, items: chosen.map(i => i.path)}, ev => {
+    if (ev.type === 'trashed') items = items.filter(i => i.path !== ev.path);
+    if (ev.type === 'skipped') skipped++;
+  });
+  job = run.id;
+  const r = await run;
+  busy(false); draw();
+  PK.status(r.code ? r.error : 'Moved to the Trash' + (skipped ? ', ' + skipped + ' left alone' : '') + '. Empty the Trash to free the space.', !!r.code || !!skipped);
+});
+</script></body></html>
