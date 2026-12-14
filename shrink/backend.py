@@ -1,4 +1,4 @@
-import os, signal, subprocess, sys
+import os, shutil, signal, subprocess, sys, tempfile
 import pk
 
 CRF = {'small': '30', 'balanced': '26', 'high': '22'}
@@ -20,7 +20,7 @@ def plan(o):
     mode = o.get('mode', 'video')
     height = int(o.get('height') or 0)
     if mode == 'video':
-        scale = 'scale=-2:min(ih\\,%d)' % height if height else 'scale=trunc(iw/2)*2:trunc(ih/2)*2'
+        scale = 'scale=-2:min(trunc(ih/2)*2\\,%d)' % height if height else 'scale=trunc(iw/2)*2:trunc(ih/2)*2'
         return ['-c:v', 'libx264', '-crf', CRF[o.get('quality', 'balanced')], '-pix_fmt', 'yuv420p', '-vf', scale,
                 '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart'], '.mp4'
     if mode == 'audio':
@@ -32,6 +32,8 @@ def plan(o):
         opts += ['-vf', 'scale=-1:min(ih\\,%d)' % height]
     if fmt == 'jpg':
         opts += ['-q:v', {'small': '8', 'balanced': '4', 'high': '2'}[o.get('quality', 'balanced')]]
+    if fmt == 'webp':
+        opts += ['-quality', {'small': '50', 'balanced': '75', 'high': '92'}[o.get('quality', 'balanced')]]
     return opts, '.' + fmt
 
 
@@ -43,8 +45,14 @@ def convert(o):
         target = pk.unique(os.path.splitext(source)[0] + ' small' + ext)
         total = duration(source)
         pk.emit('start', index=index, source=source)
-        proc = subprocess.Popen([ffmpeg, '-nostdin', '-v', 'error', '-n', '-progress', 'pipe:1', '-i', source]
-                                + opts + [target], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        # ffmpeg reads "%d" in names as a pattern, so it only ever sees plain temporary names. This also
+        # means a half-written file never appears under the final name.
+        work = tempfile.mkdtemp(prefix='.shrink-', dir=os.path.dirname(target))
+        safe_in = os.path.join(work, 'in' + os.path.splitext(source)[1])
+        safe_out = os.path.join(work, 'out' + ext)
+        os.symlink(source, safe_in)
+        proc = subprocess.Popen([ffmpeg, '-nostdin', '-v', 'error', '-n', '-progress', 'pipe:1', '-i', safe_in]
+                                + opts + [safe_out], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=True, errors='replace')
         done = False
         try:
@@ -54,11 +62,14 @@ def convert(o):
                     pk.emit('progress', index=index, percent=min(99, int(int(value) / total / 10000)))
             error = proc.stderr.read().strip()
             done = proc.wait() == 0
+            if done:
+                target = pk.unique(target)
+                os.rename(safe_out, target)
         finally:
-            if not done:
+            if proc.poll() is None:
                 proc.kill()
-                if os.path.exists(target):
-                    os.remove(target)
+                proc.wait()
+            shutil.rmtree(work, ignore_errors=True)
         if done:
             pk.emit('done', index=index, source=source, output=target,
                     before=os.path.getsize(source), after=os.path.getsize(target))

@@ -17,9 +17,12 @@ const list = PK.fileList($('add'), $('list'));
 const FORMATS = {audio: ['mp3', 'm4a', 'wav', 'flac'], image: ['jpg', 'png', 'webp']};
 $('mode').onchange = () => {
   const m = $('mode').value;
-  $('fbox').hidden = m === 'video'; $('qbox').hidden = m === 'audio'; $('hbox').hidden = m === 'audio';
+  $('fbox').hidden = m === 'video'; $('hbox').hidden = m === 'audio';
   $('format').replaceChildren(...(FORMATS[m] || []).map(f => new Option(f, f)));
+  quality();
 };
+const quality = () => { $('qbox').hidden = $('mode').value === 'audio' || ($('mode').value === 'image' && $('format').value === 'png'); };
+$('format').onchange = quality;
 let job = 0;
 $('go').onclick = async () => {
   if (!list.paths.length) return PK.status('Add a file first', true);
