@@ -13,11 +13,12 @@ def separate(tool, args, source):
             break
         *done, line = re.split(rb'[\r\n]', line + chunk)  # progress bars redraw with \r
         for text in (part.decode('utf-8', 'replace').strip() for part in done):
-            found = re.match(r'(\d+)%\|', text)
-            if found:
-                if int(found[1]) != last:
-                    last = int(found[1])
-                    pk.emit('progress', percent=last)
+            found = re.match(r'(.*?)(\d+)%\|', text)
+            if found:  # demucs's own bar has no label; the model download's has one
+                now = ('download' if found[1].strip() else 'progress', int(found[2]))
+                if now != last:
+                    last = now
+                    pk.emit(now[0], percent=now[1])
             elif text:
                 tail = (tail + [text])[-3:]
     if line.strip():

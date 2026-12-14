@@ -20,6 +20,7 @@ $('go').onclick = async () => {
   let ok = 0, bad = 0, current = '';
   job = PK.call('split', {files: [...list.paths], mode: $('mode').value, format: $('format').value}, ev => {
     if (ev.type === 'start') { current = PK.name(ev.source); PK.status('Splitting ' + current + '…'); }
+    if (ev.type === 'download') PK.status('Downloading the model ' + ev.percent + '%');
     if (ev.type === 'progress') PK.status('Splitting ' + current + ' ' + ev.percent + '%');
     if (ev.type === 'done') { ok++; $('results').append(el('div', {className: 'item row'}, el('span', {className: 'grow'}, el('div', {className: 'path', textContent: ev.path}), el('div', {className: 'mut', textContent: ev.stems.join(', ')})),
       el('button', {textContent: 'Show', onclick: () => PK.reveal(ev.path)}))); }
