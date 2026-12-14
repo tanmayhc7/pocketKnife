@@ -1,5 +1,7 @@
-import os, re, tempfile
+import base64, os, re, tempfile
 import pk
+
+PREVIEW_PAGES = 100
 
 
 def qpdf(*args):
@@ -20,6 +22,32 @@ def finish(temp, wanted):
     out = pk.unique(wanted)
     os.rename(temp, out)
     pk.emit('done', path=out, size=os.path.getsize(out), pages=pages(out))
+
+
+def render(source, first, last, dpi):
+    """Yield (page number, PNG as a data address) for a range of pages."""
+    gs = pk.need('gs', 'brew install ghostscript')
+    with tempfile.TemporaryDirectory(prefix='pdfkit-view-') as tmp:
+        pk.run([gs, '-sDEVICE=png16m', '-r%d' % dpi, '-dSAFER', '-dQUIET', '-dUseCropBox', '-dTextAlphaBits=4', '-dGraphicsAlphaBits=4',
+                '-dFirstPage=%d' % first, '-dLastPage=%d' % last, '-o', os.path.join(tmp, '%d.png'), source])
+        for i in range(last - first + 1):
+            with open(os.path.join(tmp, '%d.png' % (i + 1)), 'rb') as f:  # gs counts its output from 1
+                yield first + i, 'data:image/png;base64,' + base64.b64encode(f.read()).decode()
+
+
+def preview(o):
+    source = pk.files(o)[0]
+    count = pages(source)
+    pk.emit('info', pages=count)
+    for n, data in render(source, 1, min(count, PREVIEW_PAGES), 24):
+        pk.emit('thumb', n=n, data=data)
+
+
+def zoom(o):
+    source = pk.files(o)[0]
+    n = max(1, min(int(o['page']), pages(source)))
+    for n, data in render(source, n, n, 100):
+        pk.emit('page', n=n, data=data)
 
 
 def work(o):
@@ -80,4 +108,4 @@ def work(o):
 
 
 if __name__ == '__main__':
-    pk.main({'work': work})
+    pk.main({'work': work, 'preview': preview, 'zoom': zoom})

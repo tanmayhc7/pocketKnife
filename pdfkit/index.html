@@ -1,6 +1,13 @@
 <!doctype html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
-<link rel="stylesheet" href="pk.css"></head><body>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:; img-src data:">
+<link rel="stylesheet" href="pk.css"><style>
+.out+.out{margin-top:14px}.tiles{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.tile{width:112px;padding:4px;text-align:center}.tile .box{width:102px;height:102px;display:flex;align-items:center;justify-content:center}
+.tile img{max-width:100%;max-height:100%;background:#fff;box-shadow:0 0 0 1px var(--line),0 1px 4px #0003}
+.tile small{display:block;margin-top:4px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+#zoom img{max-width:82vmin;max-height:82vmin;background:#fff}
+</style></head><body>
 <header><h1>PDF Kit</h1><p>Merge, split, reorder, rotate and compress PDFs on your Mac. Originals are never changed.</p></header>
 <div class="card"><div class="row"><button id="add">Add PDFs</button><button id="clear">Clear</button></div><div id="list"></div></div>
 <div class="card"><div class="row">
@@ -9,13 +16,112 @@
 <select id="angle" hidden><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° anticlockwise</option></select>
 <select id="level" hidden><option value="ebook">Balanced</option><option value="screen">Smallest</option><option value="printer">Print quality</option></select>
 <button class="pri" id="go" disabled>Run</button></div><div class="row"><span id="status" class="grow"></span></div></div>
+<div class="card" id="previewcard" hidden><b>Preview</b> <span class="mut">Click a page to enlarge it.</span><div id="preview"></div></div>
 <div class="card"><div id="results" class="mut">Results are saved beside your files.</div></div>
+<div id="zoom" hidden><img id="zoomed" alt="Enlarged page"></div>
 <script src="pk.js"></script><script>
 const {$, el} = PK;
-let running = false;
-const list = PK.fileList($('add'), $('list'), paths => $('go').disabled = running || !paths.length);
+let running = false, current = [], loading = false, queued = false;
+const cache = new Map();  // path -> {pages, thumbs, error}
+const stem = p => PK.name(p).replace(/\.pdf$/i, '');
+
+// the same page list the backend accepts, e.g. "3,1,2" or "5-end"
+function picked(spec, count) {
+  spec = spec.replace(/ /g, '').toLowerCase().replace(/end/g, 'z');
+  if (!/^[0-9z]+(-[0-9z]+)?(,[0-9z]+(-[0-9z]+)?)*$/.test(spec)) return 'Write pages like 3,1,2 or 5-end';
+  const out = [];
+  for (const part of spec.split(',')) {
+    const [a, b = a] = part.split('-').map(n => n === 'z' ? count : /^\d+$/.test(n) ? +n : 0);
+    if (!a || !b || a > count || b > count) return 'This PDF has pages 1 to ' + count;
+    for (let n = a; ; n += a < b ? 1 : -1) { out.push(n); if (n === b) break; }
+  }
+  return out;
+}
+
+function outputs() {
+  const op = $('op').value;
+  const all = p => { const i = cache.get(p); return i && i.pages ? Array.from({length: i.pages}, (_, k) => ({path: p, n: k + 1})) : []; };
+  const note = p => { const i = cache.get(p); return !i ? 'Waiting…' : i.error || (i.pages ? '' : 'Reading…'); };
+  if (op === 'merge') {
+    const pages = current.flatMap(all), waiting = current.map(p => note(p) && PK.name(p) + ': ' + note(p)).filter(Boolean);
+    return [{title: current.length < 2 ? 'Add at least two PDFs to merge' : 'merged.pdf  ·  ' + pages.length + ' pages', note: waiting.join(', '),
+             pages: pages.map(x => ({...x, label: PK.name(x.path) + ' p' + x.n}))}];
+  }
+  return current.map(p => {
+    if (note(p)) return {title: PK.name(p), note: note(p), pages: []};
+    let pages = all(p), title = stem(p) + ' compressed.pdf', extra = 'Pages stay the same. The preview does not show the change in quality.';
+    if (op === 'pick') {
+      title = stem(p) + ' pages.pdf'; extra = '';
+      const want = picked($('pages').value, pages.length);
+      if (!$('pages').value.trim()) return {title, note: 'Type the pages you want above.', pages: []};
+      if (typeof want === 'string') return {title, note: want, pages: []};
+      pages = want.map(n => ({path: p, n}));
+    }
+    if (op === 'rotate') { title = stem(p) + ' rotated.pdf'; extra = ''; pages = pages.map(x => ({...x, turn: +$('angle').value})); }
+    if (op === 'split') {
+      const wide = String(pages.length).length;
+      return {title: stem(p) + ' split  ·  ' + pages.length + ' separate files', note: '',
+              pages: pages.map(x => ({...x, label: 'page ' + String(x.n).padStart(wide, '0') + '.pdf'}))};
+    }
+    return {title, note: extra, pages};
+  });
+}
+
+function tile(x) {
+  const data = cache.get(x.path).thumbs[x.n];
+  const img = data ? el('img', {src: data, alt: 'Page ' + x.n, style: x.turn ? 'transform:rotate(' + x.turn + 'deg)' : ''}) : el('span', {className: 'mut', textContent: 'Page ' + x.n});
+  return el('button', {className: 'tile', title: PK.name(x.path) + ', page ' + x.n, onclick: () => enlarge(x)},
+    el('div', {className: 'box'}, img), el('small', {textContent: x.label || 'Page ' + x.n}));
+}
+
+function draw() {
+  queued = false;
+  $('previewcard').hidden = !current.length;
+  $('preview').replaceChildren(...outputs().map(o => el('div', {className: 'out'},
+    el('div', {textContent: o.title}), el('div', {className: 'mut', textContent: o.note}),
+    el('div', {className: 'tiles'}, ...o.pages.slice(0, 300).map(tile),
+      o.pages.length > 300 ? el('span', {className: 'mut', textContent: '+ ' + (o.pages.length - 300) + ' more pages'}) : ''))));
+}
+const redraw = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+
+async function load() {
+  if (loading) return;
+  loading = true;
+  let path;
+  while ((path = current.find(p => !cache.has(p)))) {
+    const info = {thumbs: []};
+    cache.set(path, info);
+    const r = await PK.call('preview', {files: [path]}, ev => {
+      if (ev.type === 'info') info.pages = ev.pages;
+      if (ev.type === 'thumb') info.thumbs[ev.n] = ev.data;
+      redraw();
+    });
+    if (r.code) { info.error = r.error; info.pages = 0; }
+    redraw();
+  }
+  loading = false;
+}
+
+let wanted = null;
+async function enlarge(x) {
+  wanted = x;
+  $('zoomed').src = cache.get(x.path).thumbs[x.n] || '';
+  $('zoomed').style.transform = x.turn ? 'rotate(' + x.turn + 'deg)' : '';
+  $('zoom').hidden = false;
+  await PK.call('zoom', {files: [x.path], page: x.n}, ev => { if (ev.type === 'page' && wanted === x) $('zoomed').src = ev.data; });
+}
+$('zoom').onclick = () => { $('zoom').hidden = true; wanted = null; };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('zoom').click(); });
+
+const list = PK.fileList($('add'), $('list'), paths => {
+  $('go').disabled = running || !paths.length;
+  current = [...paths];
+  for (const p of cache.keys()) if (!current.includes(p)) cache.delete(p);
+  redraw(); load();
+});
+$('pages').oninput = $('angle').onchange = redraw;
 $('clear').onclick = () => list.clear();
-$('op').onchange = () => { const v = $('op').value; $('pages').hidden = v !== 'pick'; $('angle').hidden = v !== 'rotate'; $('level').hidden = v !== 'compress'; };
+$('op').onchange = () => { const v = $('op').value; $('pages').hidden = v !== 'pick'; $('angle').hidden = v !== 'rotate'; $('level').hidden = v !== 'compress'; redraw(); };
 $('go').onclick = async () => {
   running = true; $('go').disabled = true; $('results').replaceChildren(); $('results').className = ''; PK.status('Working…');
   let ok = 0, bad = 0;
