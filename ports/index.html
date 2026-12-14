@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' file:">
+<link rel="stylesheet" href="pk.css"></head><body>
+<header><h1>Ports</h1><p>See what is listening on your Mac, and stop it.</p></header>
+<div class="card"><div class="row"><input type="text" id="filter" class="grow" placeholder="Filter by port or name"><button class="pri" id="refresh">Refresh</button></div><div class="row"><span id="status" class="grow"></span></div></div>
+<div class="card"><div id="items"></div></div>
+<script src="pk.js"></script><script>
+const {$, el} = PK;
+let items = [];
+const stubborn = new Set();
+function draw() {
+  const q = $('filter').value.trim().toLowerCase();
+  const shown = items.filter(i => !q || (i.port + ' ' + i.command + ' ' + i.full).toLowerCase().includes(q));
+  $('items').replaceChildren(...shown.map(i => {
+    const force = stubborn.has(i.pid + ':' + i.port);
+    const stop = el('button', {textContent: force ? 'Force stop' : 'Stop', disabled: !i.mine, title: i.mine ? '' : 'Belongs to another user'});
+    PK.confirm(stop, () => 'Click again to stop', () => act(i, force));
+    return el('div', {className: 'item row'}, el('b', {textContent: i.port, style: 'width:52px'}),
+      el('span', {className: 'grow'}, el('div', {textContent: i.command + '  (pid ' + i.pid + ')'}), el('div', {className: 'path mut', textContent: i.full})),
+      el('span', {className: 'mut', textContent: i.local ? 'this Mac only' : 'network'}),
+      el('button', {textContent: 'Copy URL', onclick: () => PK.copy('http://localhost:' + i.port)}), stop);
+  }));
+  if (!shown.length) $('items').append(el('div', {className: 'mut', textContent: 'Nothing to show.'}));
+}
+async function refresh(message) {
+  const next = [];
+  const r = await PK.call('scan', {}, ev => { if (ev.type === 'item') next.push(ev); });
+  items = next; draw();
+  if (r.code) PK.status(r.error, true); else if (typeof message === 'string') PK.status(message); else PK.status(items.length + ' listening');
+}
+async function act(i, force) {
+  let message = '';
+  const r = await PK.call('stop', {pid: i.pid, port: i.port, force}, ev => {
+    if (ev.type === 'stopped') message = 'Stopped port ' + ev.port;
+    if (ev.type === 'alive') { stubborn.add(ev.pid + ':' + ev.port); message = 'Still running. Use Force stop.'; }
+  });
+  await refresh(r.code ? r.error : message);
+}
+$('filter').oninput = draw;
+$('refresh').onclick = refresh;
+refresh();
+</script></body></html>
