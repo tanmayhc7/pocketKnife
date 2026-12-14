@@ -29,7 +29,7 @@ def separate(tool, args, source):
 
 def split(o):
     paths = pk.files(o)
-    tool = pk.need('demucs', 'brew install pipx ffmpeg && pipx install demucs')
+    tool = pk.need('demucs', 'bash setup.sh stems (see the pocketKnife README)')
     pk.need('ffmpeg', 'brew install ffmpeg')
     fmt = 'wav' if o.get('format') == 'wav' else 'mp3'
     two = o.get('mode') != 'four'

@@ -158,7 +158,7 @@ bash setup.sh
 | **Repo Radar** | `brew install python` |
 | **Photo Prep** | `brew install python exiftool imagemagick` |
 | **PDF Kit** | `brew install python qpdf ghostscript` |
-| **Stem Splitter** | `brew install python pipx ffmpeg` then `pipx install demucs` |
+| **Stem Splitter** | `brew install python python@3.12 pipx ffmpeg` then `pipx install --python "$(brew --prefix)/opt/python@3.12/bin/python3.12" demucs` |
 
 </details>
 
@@ -190,6 +190,7 @@ Go to **System Settings → Privacy & Security** and click **Open Anyway**.
 - **Models:** in Scribe, click **Download model** before your first transcript. Stem Splitter downloads its model on the first split. Both need the internet that once.
 - **"… is not installed":** run `bash setup.sh --check`, then `bash setup.sh`.
 - **Updates:** `brew upgrade` updates what Homebrew installed, and `pipx upgrade demucs` updates Demucs.
+- **Intel Macs:** current Demucs may not install, so Stem Splitter is only expected to work on Apple Silicon.
 - **Removing an app:** drag it from Applications to the Trash.
 
 ## ⚙️ Under the hood

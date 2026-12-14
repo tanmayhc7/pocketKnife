@@ -90,13 +90,24 @@ main() {
     echo; echo "Installing demucs (a large download)..."
     pipx="$PREFIX/bin/pipx"
     [ -x "$pipx" ] || pipx="$(command -v pipx)"
-    { [ -n "$pipx" ] && "$pipx" install demucs </dev/null; } || failed="$failed demucs"
+    # Demucs has no builds for the newest Python yet, so give it Python 3.12.
+    py="$PREFIX/opt/python@3.12/bin/python3.12"
+    [ -x "$py" ] || "$BREW" install python@3.12 </dev/null
+    if [ -n "$pipx" ] && [ -x "$py" ]; then
+      "$pipx" uninstall demucs >/dev/null 2>&1 </dev/null  # clear a half-made earlier install
+      "$pipx" install --python "$py" demucs </dev/null || failed="$failed demucs"
+    else
+      failed="$failed demucs"
+    fi
   fi
 
   echo
   if [ -n "$failed" ]; then
     echo "Could not install:$failed"
     echo "Scroll up to see why, then run this again."
+    case "$failed" in *demucs*)
+      [ "$(uname -m)" = x86_64 ] && echo "Note: Demucs does not publish everything it needs for Intel Macs." ;;
+    esac
     return 1
   fi
   echo "All set."

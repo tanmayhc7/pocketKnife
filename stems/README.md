@@ -3,9 +3,11 @@
 Separates a song into vocals and a backing track, or vocals, drums, bass and other, using [Demucs](https://github.com/adefossez/demucs) on your Mac.
 
 ```sh
-brew install python pipx ffmpeg
-pipx install demucs
+brew install python python@3.12 pipx ffmpeg
+pipx install --python "$(brew --prefix)/opt/python@3.12/bin/python3.12" demucs
 ```
+
+Demucs is given Python 3.12 because newer versions cannot build it yet.
 
 The first run downloads the model. The app was tested with a stand-in that follows Demucs 4.1's command line and output layout, not with a real model.
 
