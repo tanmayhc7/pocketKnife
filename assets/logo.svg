@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#1e1b4b"/>
+<g transform="translate(0 6)">
+<defs>
+<linearGradient id="pk-handle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c3aed"/><stop offset=".55" stop-color="#db2777"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+<linearGradient id="pk-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset=".55" stop-color="#cbd5e1"/><stop offset="1" stop-color="#94a3b8"/></linearGradient>
+</defs>
+<g transform="translate(142 340) rotate(-118)"><path d="M0-27H150C202-27 236-9 254 27C210 33 150 27 30 27H0Z" fill="url(#pk-steel)"/><path d="M58-10H150" stroke="#64748b" stroke-width="7" stroke-linecap="round"/></g>
+<path d="M256 340V236L292 214L220 188L292 162L220 136L262 106" fill="none" stroke="#cbd5e1" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(370 340) rotate(-62)" fill="url(#pk-steel)"><rect x="0" y="-18" width="150" height="36" rx="6"/><path d="M144-13H206L232-25V25L206 13H144Z"/></g>
+<rect x="62" y="298" width="388" height="124" rx="62" fill="url(#pk-handle)"/>
+<path d="M124 323H388" stroke="#fff" stroke-opacity=".3" stroke-width="13" stroke-linecap="round"/>
+<g fill="#fff"><circle cx="124" cy="362" r="17"/><circle cx="388" cy="362" r="17"/></g>
+<g fill="#1e1b4b"><circle cx="124" cy="362" r="6"/><circle cx="388" cy="362" r="6"/></g>
+</g>
+</svg>

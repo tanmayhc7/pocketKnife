@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <img alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%%2B-1e1b4b?style=for-the-badge">
-  <img alt="Apple Silicon and Intel" src="https://img.shields.io/badge/Apple%%20Silicon%%20%%7C%%20Intel-6d28d9?style=for-the-badge">
+  <img alt="macOS 11 or later" src="https://img.shields.io/badge/macOS-11%2B-1e1b4b?style=for-the-badge">
+  <img alt="Apple Silicon and Intel" src="https://img.shields.io/badge/Apple%20Silicon%20%7C%20Intel-6d28d9?style=for-the-badge">
   <img alt="Nine tools" src="https://img.shields.io/badge/tools-9-db2777?style=for-the-badge">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-0f766e?style=for-the-badge"></a>
 </p>
