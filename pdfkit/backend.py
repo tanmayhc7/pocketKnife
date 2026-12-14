@@ -28,23 +28,27 @@ def work(o):
     first = paths[0]
     folder = os.path.dirname(first)
     stem = os.path.splitext(os.path.basename(first))[0]
-    with tempfile.TemporaryDirectory(prefix='.pdfkit-', dir=folder) as tmp:
-        temp = os.path.join(tmp, 'out.pdf')
-        if op == 'merge':
-            if len(paths) < 2:
-                raise pk.Fail('Add at least two PDFs to merge')
+    if op == 'merge':
+        if len(paths) < 2:
+            raise pk.Fail('Add at least two PDFs to merge')
+        with tempfile.TemporaryDirectory(prefix='.pdfkit-', dir=folder) as tmp:
+            temp = os.path.join(tmp, 'out.pdf')
             qpdf('--empty', '--pages', *paths, '--', temp)
             finish(temp, os.path.join(folder, 'merged.pdf'))
-            return
-        for source in paths:
-            try:
-                folder = os.path.dirname(source)
-                stem = os.path.splitext(os.path.basename(source))[0]
+        return
+    for source in paths:
+        folder = os.path.dirname(source)
+        stem = os.path.splitext(os.path.basename(source))[0]
+        try:
+            with tempfile.TemporaryDirectory(prefix='.pdfkit-', dir=folder) as tmp:
                 temp = os.path.join(tmp, 'out.pdf')
                 if op == 'pick':
                     spec = (o.get('pages') or '').replace(' ', '').lower().replace('end', 'z')
                     if not re.fullmatch(r'[0-9z]+(-[0-9z]+)?(,[0-9z]+(-[0-9z]+)?)*', spec):
                         raise pk.Fail('Write pages like 3,1,2 or 5-end')
+                    count = pages(source)
+                    if any(n != 'z' and not (n.isdigit() and 1 <= int(n) <= count) for n in re.split('[-,]', spec)):
+                        raise pk.Fail('This PDF has pages 1 to %d' % count)
                     qpdf(source, '--pages', '.', spec, '--', temp)
                     finish(temp, os.path.join(folder, stem + ' pages.pdf'))
                 elif op == 'rotate':
@@ -71,8 +75,8 @@ def work(o):
                         finish(temp, os.path.join(folder, stem + ' compressed.pdf'))
                 else:
                     raise pk.Fail('Unknown operation')
-            except (pk.Fail, OSError) as e:
-                pk.emit('failed', source=source, text=str(e))
+        except (pk.Fail, OSError) as e:
+            pk.emit('failed', source=source, text=str(e))
 
 
 if __name__ == '__main__':
