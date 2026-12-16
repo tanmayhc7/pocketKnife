@@ -35,9 +35,14 @@ for f in ('index.html', 'backend.py'):
     shutil.copy('%s/%s' % (tool, f), app + '/Resources')
 
 icon = Image.new('RGBA', (1024, 1024))
-d = ImageDraw.Draw(icon)
-d.rounded_rectangle([100, 100, 924, 924], 185, fill=cfg.get('color', '#5b54d6'))
-d.text((512, 512), cfg['glyph'], font=ImageFont.load_default(size=360), fill='white', anchor='mm')
+if os.path.exists(tool + '/icon.svg'):  # drawn by assets/make_icons.py; needs `pip install cairosvg`
+    import cairosvg, io
+    art = Image.open(io.BytesIO(cairosvg.svg2png(url=tool + '/icon.svg', output_width=824, output_height=824)))
+    icon.paste(art, (100, 100), art)
+else:
+    d = ImageDraw.Draw(icon)
+    d.rounded_rectangle([100, 100, 924, 924], 185, fill=cfg.get('color', '#5b54d6'))
+    d.text((512, 512), cfg['glyph'], font=ImageFont.load_default(size=360), fill='white', anchor='mm')
 icon.save(app + '/Resources/icon.icns')
 plistlib.dump(dict(CFBundleName=name, CFBundleDisplayName=name, CFBundleExecutable=exe,
                    CFBundleIdentifier='local.pocketknife.' + exe.lower(), CFBundleIconFile='icon',

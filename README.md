@@ -208,7 +208,7 @@ flowchart LR
 <summary><b>Build a DMG yourself</b></summary>
 <br>
 
-The DMGs are cross-built on Linux. You need Python 3 with `ziglang` and `Pillow`,
+The DMGs are cross-built on Linux. You need Python 3 with `ziglang`, `Pillow` and `cairosvg`,
 `mkfs.hfsplus` (the `hfsprogs` package), [`rcodesign`](https://github.com/indygreg/apple-platform-rs),
 `hfsplus` from [libdmg-hfsplus](https://github.com/planetbeing/libdmg-hfsplus) and
 `dmg` from [fanquake/libdmg-hfsplus](https://github.com/fanquake/libdmg-hfsplus).
