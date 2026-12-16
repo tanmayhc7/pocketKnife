@@ -1,4 +1,6 @@
-# PDF Kit
+<p align="center"><img src="../assets/icons/pdfkit.svg" width="96" alt=""></p>
+
+<h1 align="center">PDF Kit</h1>
 
 Merge, split, reorder, rotate and compress PDFs locally. Originals are never changed.
 

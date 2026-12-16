@@ -1,4 +1,6 @@
-# Ports
+<p align="center"><img src="../assets/icons/ports.svg" width="96" alt=""></p>
+
+<h1 align="center">Ports</h1>
 
 Lists the programs listening for TCP connections, with their ports and full commands, and stops the ones you own.
 

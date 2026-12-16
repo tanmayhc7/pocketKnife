@@ -1,4 +1,6 @@
-# MediaFetch
+<p align="center"><img src="../assets/icons/mediafetch.svg" width="96" alt=""></p>
+
+<h1 align="center">MediaFetch</h1>
 
 A small Mac app for downloading video and audio with [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 

@@ -1,4 +1,6 @@
-# Sweep
+<p align="center"><img src="../assets/icons/sweep.svg" width="96" alt=""></p>
+
+<h1 align="center">Sweep</h1>
 
 Finds folders that can be recreated (`node_modules`, Python environments and caches, Rust and Next.js builds,
 Xcode DerivedData) and moves the ones you pick to the Trash.

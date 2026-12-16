@@ -1,4 +1,6 @@
-# Shrink
+<p align="center"><img src="../assets/icons/shrink.svg" width="96" alt=""></p>
+
+<h1 align="center">Shrink</h1>
 
 Drop in videos, audio or images and get smaller or converted copies next to the originals. Uses ffmpeg.
 

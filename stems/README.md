@@ -1,4 +1,6 @@
-# Stem Splitter
+<p align="center"><img src="../assets/icons/stems.svg" width="96" alt=""></p>
+
+<h1 align="center">Stem Splitter</h1>
 
 Separates a song into vocals and a backing track, or vocals, drums, bass and other, using [Demucs](https://github.com/adefossez/demucs) on your Mac.
 

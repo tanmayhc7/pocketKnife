@@ -1,4 +1,6 @@
-# Photo Prep
+<p align="center"><img src="../assets/icons/photoprep.svg" width="96" alt=""></p>
+
+<h1 align="center">Photo Prep</h1>
 
 Makes copies of photos that are ready to share: resized, renamed, converted, with location (or all camera details) removed. Originals are never changed; copies go into a `prepared` folder beside them.
 
